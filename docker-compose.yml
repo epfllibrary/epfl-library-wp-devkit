@@ -1,0 +1,74 @@
+services:
+  db:
+    image: mariadb:10.11
+    user: "${UID}:${GID}"
+    container_name: wp_mariadb
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-wordpress}
+      MARIADB_USER: ${DB_USER:-wordpress_user}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-wordpress_user-pass}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-RootPassword}
+    volumes:
+      - ./data/db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h localhost -p$${MARIADB_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:php8.2-apache
+    container_name: wp_wordpress
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WP_PORT:-8080}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${DB_NAME:-wordpress}
+      WORDPRESS_DB_USER: ${DB_USER:-wordpress_user}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-wordpress_user-pass}
+    volumes:
+      # WordPress persistants (core, uploads, etc.)
+      - ./data/wp:/var/www/html
+
+      # Dev instantané: tes repos git montés directement
+      - ./plugins/wp-plugin-epfl-library:/var/www/html/wp-content/plugins/wp-plugin-epfl-library
+      - ./themes/wp-theme-2018/wp-theme-2018:/var/www/html/wp-content/themes/wp-theme-2018
+      - ./themes/wp-theme-2018/wp-theme-light:/var/www/html/wp-content/themes/wp-theme-light
+
+
+
+
+  # Utilisé via: `docker compose run --rm wpcli`
+  wpcli:
+    image: wordpress:cli-php8.2
+    user: "0:0"
+    container_name: wp_wpcli
+    depends_on:
+      db:
+        condition: service_healthy
+      wordpress:
+        condition: service_started
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${DB_NAME:-wordpress}
+      WORDPRESS_DB_USER: ${DB_USER:-wordpress_user}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-wordpress_user-pass}
+
+      WP_URL: ${WP_URL:-http://localhost:8080}
+      WP_TITLE: ${WP_TITLE:-Local WordPress}
+      WP_ADMIN_USER: ${WP_ADMIN_USER:-admin}
+      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:-admin}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL:-admin@example.com}
+
+      WP_THEME: ${WP_THEME:-wp-theme-2018}
+      WP_PLUGIN: ${WP_PLUGIN:-wp-plugin-epfl-library}
+    volumes:
+      - ./data/wp:/var/www/html
+      - ./plugins/wp-plugin-epfl-library:/var/www/html/wp-content/plugins/wp-plugin-epfl-library
+      - ./themes/wp-theme-2018/wp-theme-2018:/var/www/html/wp-content/themes/wp-theme-2018
+      #- ./themes/wp-theme-2018/wp-theme-light:/var/www/html/wp-content/themes/wp-theme-light
+      - ./scripts/wp-init.sh:/wp-init.sh:ro
+    entrypoint: ["/bin/sh", "/wp-init.sh"]

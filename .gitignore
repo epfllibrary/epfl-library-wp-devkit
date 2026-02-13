@@ -1,0 +1,51 @@
+############################
+# Docker / Local env
+############################
+.env
+.env.local
+.env.*.local
+
+data/
+!data/.gitkeep
+
+############################
+# WordPress generated files
+############################
+data/wp/*
+!data/wp/.gitkeep
+
+data/db/*
+!data/db/.gitkeep
+
+############################
+# Uploads / cache WP
+############################
+wp-content/uploads/
+wp-content/cache/
+wp-content/debug.log
+
+############################
+# Logs
+############################
+*.log
+logs/
+
+############################
+# OS / Editor
+############################
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+############################
+# Dependencies (si tu Node/PHP plus tard)
+############################
+node_modules/
+vendor/
+
+############################
+# Git clones locaux plugin/theme
+############################
+plugins/wp-plugin-epfl-library/
+themes/wp-theme-2018/
